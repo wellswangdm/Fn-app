@@ -39,8 +39,8 @@ export default function CemeteryCompare({ park, contactId, onClose }) {
   // quotes never depends on the language each was built in.
   const [zh,          setZh]          = useChineseMode()
   const [shareStatus, setShareStatus] = useState(null)
-  // Two columns side by side on a phone, scaled to fit, rather than a sheet
-  // that scrolls sideways.
+  // How many options to put side by side — a product decision, not a layout
+  // one. The sheet itself is correct at any width without being told.
   const [isNarrow, setIsNarrow] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches)
 
@@ -253,7 +253,6 @@ export default function CemeteryCompare({ park, contactId, onClose }) {
               // without it a browser Print from this modal produced a blank page.
               <div id="print-zone">
               <CemeteryCompareSheet
-                isNarrow={isNarrow}
                 quotes={isNarrow ? loaded.slice(0, MAX_ON_NARROW) : loaded}
                 sections={sections}
                 showPrices={showPrices}

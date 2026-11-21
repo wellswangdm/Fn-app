@@ -6,6 +6,19 @@
 // house style whichever portal the quote came from.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { fitType } from './moneyType.js'
+
+// ── One definition of a label-and-figure row ─────────────────────────────────
+// Used by every such row in this file. There used to be four separate copies
+// of this markup, so fixing one left the others broken — that is why the
+// Total line still split after the summary rows were fixed.
+//
+// It holds at any width with no breakpoint: the figure never wraps, and the
+// row does, with the figure pushed right. Label and figure either share a
+// line or take one each; they never fragment.
+const MONEY_ROW = 'display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px;'
+const MONEY_VAL = 'margin-left:auto;flex-shrink:0;white-space:nowrap;font-variant-numeric:tabular-nums;'
+
 const INK    = '#1d1d1f'
 const GREY   = '#86868b'
 const LIGHT  = '#a1a1aa'
@@ -26,7 +39,7 @@ function pct(rate, fallback) {
   return `${((Number.isFinite(n) && n > 0 ? n : fallback) * 100).toFixed(0)}%`
 }
 
-function headerCells({ quotes, showTicker, zh, cellPadding = '24px 24px 28px' }) {
+function headerCells({ quotes, showTicker, zh, cellPadding = 'clamp(10px,2.2vw,24px) clamp(8px,2vw,24px) clamp(14px,2.4vw,28px)' }) {
   return quotes.map((q, i) => {
     const parts = [
       q.totals.waiveAmount    > 0 && `${fmt(q.totals.waiveAmount)} waived`,
@@ -39,7 +52,7 @@ function headerCells({ quotes, showTicker, zh, cellPadding = '24px 24px 28px' })
         ${esc(q.label || `Option ${i + 1}`)}
       </p>
       ${q.parkName ? `<p style="margin:6px 0 0;font-size:13px;color:${GREY}">${esc(q.parkName)}</p>` : ''}
-      <p style="margin:12px 0 0;font-size:22px;font-weight:700;color:${INK};letter-spacing:-.02em">${fmt(q.totals.grandTotal)}</p>
+      <p style="margin:12px 0 0;font-size:${fitType({ cols: quotes.length, max: 22 })};font-weight:700;color:${INK};letter-spacing:-.02em">${fmt(q.totals.grandTotal)}</p>
       ${showTicker && parts.length ? `<p style="margin:6px 0 0;font-size:12px;color:${LIGHT}">${esc(parts.join(' · '))}</p>` : ''}
     </div>`
   }).join('')
@@ -60,7 +73,7 @@ function sectionHTML({ section, quotes, gridCols, showPrices, showImages, zh, ba
     <div ${bandCls} ${gridCls} style="display:grid;grid-template-columns:${gridCols};">
       ${quotes.map(q => {
         const entries = section.byQuote[q.id] || []
-        const pad = screen ? '4px 20px 18px' : '6px 24px 24px'
+        const pad = screen ? '4px clamp(8px,2vw,20px) 18px' : '6px clamp(8px,2vw,24px) 24px'
         if (!entries.length) {
           return `<div ${cell} style="text-align:center;padding:${pad};"><span style="font-size:13px;color:${FAINT}">${zh ? '未包含' : 'Not included'}</span></div>`
         }
@@ -86,8 +99,8 @@ function summaryHTML({ quotes, gridCols, zh, screen = false }) {
   const gridCls = screen ? 'class="cmp-grid"' : ''
   const BOX = 'background:#f5f5f7;border:1px solid #e5e5e5;border-radius:8px;padding:12px;font-size:13px;'
   const row = (label, value, colour = '#6b6b6b', weight = '600') => `
-    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px;color:${colour}">
-      <span style="min-width:0">${esc(label)}</span><span style="flex-shrink:0;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:${weight}">${esc(value)}</span>
+    <div style="${MONEY_ROW}margin-bottom:6px;color:${colour}">
+      <span style="min-width:0;overflow-wrap:anywhere">${esc(label)}</span><span style="${MONEY_VAL}font-weight:${weight}">${esc(value)}</span>
     </div>`
   return `
     <div style="text-align:center;padding:32px 0 10px;">
@@ -97,16 +110,16 @@ function summaryHTML({ quotes, gridCols, zh, screen = false }) {
       ${quotes.map(q => {
         const t = q.totals
         return `
-        <div ${cell} style="padding:4px 20px 22px;">
+        <div ${cell} style="padding:4px clamp(8px,2vw,20px) 22px;">
           <div style="${BOX}">
             ${row(zh ? '小計' : 'Subtotal', fmt(t.subtotal))}
             ${t.waiveAmount > 0 ? row(q.manualWaiveName || (zh ? '減免' : 'Waived'), `− ${fmt(t.waiveAmount)}`, GREEN) : ''}
             ${t.percentSavings > 0 ? row(`${zh ? '折扣' : 'Discount'} ${q.discountPercent}%`, `− ${fmt(t.percentSavings)}`, GREEN) : ''}
             ${t.gstTotal > 0 ? row(`GST ${pct(q.gstRate, 0.05)}`, fmt(t.gstTotal), LIGHT) : ''}
             ${t.pstTotal > 0 ? row(`PST ${pct(q.pstRate, 0.07)}`, fmt(t.pstTotal), LIGHT) : ''}
-            <div style="display:flex;justify-content:space-between;gap:12px;border-top:1px solid #e5e5e5;padding-top:8px;margin-top:8px;">
+            <div style="${MONEY_ROW}border-top:1px solid #e5e5e5;padding-top:8px;margin-top:8px;">
               <span style="font-weight:600;color:#3a3a3c">${zh ? '總額' : 'Total'}</span>
-              <span style="font-size:16px;font-weight:700;color:${INK}">${fmt(t.grandTotal)}</span>
+              <span style="${MONEY_VAL}font-size:${fitType({ cols: quotes.length, max: 16, min: 10, padPx: 64 })};font-weight:700;color:${INK}">${fmt(t.grandTotal)}</span>
             </div>
           </div>
         </div>`
@@ -119,8 +132,8 @@ function paymentHTML({ quotes, gridCols, zh, screen = false }) {
   const gridCls = screen ? 'class="cmp-grid"' : ''
   if (!quotes.some(q => q.isMonthlyPaymentEnabled && q.plan?.monthly > 0)) return ''
   const BOX = 'background:#f5f5f7;border:1px solid #e5e5e5;border-radius:8px;padding:10px 12px;font-size:12px;'
-  const ROW = 'display:flex;justify-content:space-between;color:#6b6b6b;'
-  const VAL = 'font-weight:600;color:#3a3a3c;'
+  const ROW = MONEY_ROW + 'color:#6b6b6b;'
+  const VAL = MONEY_VAL + 'font-weight:600;color:#3a3a3c;'
   return `
     <div style="text-align:center;padding:32px 0 10px;">
       <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:${GREY}">${zh ? '付款方式' : 'Payment Options'}</span>
@@ -138,7 +151,7 @@ function paymentHTML({ quotes, gridCols, zh, screen = false }) {
               <span>${zh ? '融資額' : 'Financed balance'}</span><span style="${VAL}">${fmt(q.plan.financed)}</span>
             </div>
           </div>
-          <p style="margin:12px 0 0;text-align:center;font-size:16px;font-weight:600;color:${INK};letter-spacing:-.01em">${fmt(q.plan.monthly)}</p>
+          <p style="margin:12px 0 0;text-align:center;font-size:${fitType({ cols: quotes.length, chars: 10, max: 16, min: 10, padPx: 64 })};font-weight:600;color:${INK};letter-spacing:-.01em">${fmt(q.plan.monthly)}</p>
           <p style="margin:2px 0 0;text-align:center;font-size:12px;color:${GREY}">
             ${zh ? `每月 · 共 ${q.plan.months} 期` : `per month · ${q.plan.months} months`}${Number(q.interestRate) > 0 ? ` · ${q.interestRate}%` : ''}
           </p>
@@ -182,11 +195,15 @@ export function buildCemeteryPrintHTML(props) {
  */
 export function buildCemeteryWebHTML(props) {
   const n       = props.quotes.length
-  const COL_MIN = 260
   const COL_MAX = 330
   const GUTTER  = 48
 
-  const gridCols = `repeat(${n},minmax(${COL_MIN}px,1fr))`
+  // No pixel floor on a column. A floor is a promise that the screen is at
+  // least n × 260px wide; a phone does not keep it, so the page scrolled
+  // sideways and the figures inside the columns broke apart. Columns take an
+  // equal share of whatever width there is, capped on a wide screen by
+  // cardMax so they do not sprawl. A max never causes overflow; a min does.
+  const gridCols = `repeat(${n},minmax(0,1fr))`
   const cardMax  = n * COL_MAX + GUTTER
 
   return `<!DOCTYPE html>
@@ -198,14 +215,21 @@ export function buildCemeteryWebHTML(props) {
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
     html,body{background:#f5f5f7;font-family:${FONT};color:${INK};-webkit-font-smoothing:antialiased}
-    body{padding:28px 20px 56px}
+    /* Padding and type scale with the screen instead of switching at a
+       breakpoint, so there is no width at which the layout changes its mind. */
+    body{padding:clamp(10px,2.5vw,28px) clamp(8px,2vw,20px) 56px}
     .card{
       max-width:${cardMax}px;margin:0 auto;background:#fff;
       border:1px solid #e8e8ea;border-radius:16px;overflow:hidden;
       box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px rgba(0,0,0,.05);
     }
-    .scroll{overflow-x:auto}
-    .inner{min-width:${n * COL_MIN}px}
+    /* Up to two columns the sheet always fits the screen, at any width.
+       Three or more cannot: four columns in 320px is 80px each, and no type
+       size makes $174,379.07 fit in 80px. Rather than clip the figures or
+       hide an option the advisor chose to share, those get a contained
+       swipe — the page itself never scrolls sideways, the sheet does. */
+    .scroll{${n > 2 ? 'overflow-x:auto;-webkit-overflow-scrolling:touch' : ''}}
+    .inner{${n > 2 ? `min-width:${n * 210}px` : ''}}
     .sticky{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid #e8e8ea}
     .hgrid{display:grid;grid-template-columns:${gridCols}}
     /* hairline between columns, so a long list stays readable across */
@@ -218,14 +242,8 @@ export function buildCemeteryWebHTML(props) {
     @page{size:auto;margin:12mm}
     @media print{
       html,body{background:#fff}
-      /* On screen each column has a 260px floor so it stays readable. On
-         paper that floor can be wider than the sheet — three columns need
-         206mm and A4 only gives 186mm — so let them shrink to fit. */
-      .hgrid,.cmp-grid{grid-template-columns:repeat(${n},minmax(0,1fr))!important}
       body{padding:0}
       .card{max-width:none;border:0;border-radius:0;box-shadow:none}
-      .scroll{overflow:visible}
-      .inner{min-width:0}
       .sticky{position:static}
       .cmp-band{background:#fff !important}
       .cmp-cell + .cmp-cell{box-shadow:none !important}

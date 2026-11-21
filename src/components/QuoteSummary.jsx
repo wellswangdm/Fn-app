@@ -408,7 +408,7 @@ function SectionBlock({ section, subtitle, items, sections, translations, showCh
                default <p> — larger than the item names underneath it. The
                rename input beside it is text-[10px] uppercase, which is what
                it was meant to look like. */
-            className="flex-1 cursor-text hover:bg-stone-100 rounded px-1 -mx-1 py-0.5
+            className="flex-1 cursor-text hover:bg-stone-100 rounded px-1 py-0.5
                        text-[11px] font-semibold uppercase tracking-widest text-stone-400"
             title="Click to rename"
           >
@@ -520,7 +520,7 @@ function ItemRow({ item, sections, translations = {}, showChinese, onRemove, onC
           ) : (
             <div
               onClick={() => setEditName(true)}
-              className="cursor-text hover:bg-stone-100 rounded px-1 -mx-1 py-0.5"
+              className="cursor-text hover:bg-stone-100 rounded px-1 py-0.5"
               title="Click to edit"
             >
               <p className="text-xs font-medium text-stone-700 leading-snug truncate">{item.name}</p>
@@ -565,7 +565,7 @@ function ItemRow({ item, sections, translations = {}, showChinese, onRemove, onC
           aria-expanded={open}
           aria-label={`${open ? 'Hide' : 'Show'} options for ${item.name}`}
           title="Tax, quantity, section, remove"
-          className={`shrink-0 w-5 h-5 -mr-0.5 rounded flex items-center justify-center
+          className={`shrink-0 w-5 h-5 rounded flex items-center justify-center
                       text-stone-300 hover:text-stone-600 hover:bg-stone-200 transition-all
                       [@media(hover:none)]:opacity-100
                       ${open ? 'opacity-100 text-stone-600' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'}`}

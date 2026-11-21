@@ -947,9 +947,9 @@ export default function QuoteEditor({ quoteId, onDone, onEdit, userId, user }) {
           />
 
           {/* ── Arrangement Type ─────────────────────────────────────────── */}
-          <div className="card px-4 py-3 flex items-center gap-3">
+          <div className="card px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className="text-xs font-semibold text-stone-500 shrink-0">Arrangement Type</span>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {['burial', 'cremation', 'other'].map(type => (
                 <button
                   key={type}

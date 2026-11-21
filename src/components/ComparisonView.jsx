@@ -5,11 +5,16 @@ import { calcTotals } from '../lib/calcTotals.js'
 import { useTranslations, getTranslations } from '../lib/useTranslations.js'
 import { useChineseMode } from '../lib/useChineseMode.js'
 import { versionNameOf } from '../lib/versionLabel.js'
+import { fitType } from '../lib/moneyType.js'
 
-// Each on-screen comparison column needs room for a version name and a figure
-// like $13,419.00. At the old 220px, with px-8 taking 64 of them, the price
-// overflowed its own cell on a phone and the second version was unreadable.
-const COL_MIN_PX = 260
+// Columns never carry a pixel floor. A floor is a promise that the screen is
+// at least N px wide, which no screen has to keep — it is what made the sheet
+// scroll sideways and what the breakpoint patches kept papering over. Columns
+// take an equal share of whatever width there is, and the type scales
+// continuously with clamp() rather than jumping at a breakpoint, so the same
+// rules hold at 320px and at 2560px.
+const COL_TYPE  = 'text-[clamp(11px,1.6vw,13px)]'
+const NAME_TYPE = 'text-[clamp(12px,1.9vw,16px)]'
 
 // Most columns a desktop comparison will draw.
 const MAX_COLUMNS = 4
@@ -42,15 +47,26 @@ function buildVersionHeaderCells({ shown, quotes, showArrangement, showTicker, l
       </p>
       ${sub ? `<p style="margin:6px 0 0;font-size:13px;color:#86868b">${esc(sub)}</p>` : ''}
       ${showArrangement && q.arrangement_type ? `<p style="margin:3px 0 0;font-size:12px;color:#86868b;text-transform:capitalize">${esc(q.arrangement_type)}</p>` : ''}
-      <p style="margin:12px 0 0;font-size:22px;font-weight:700;color:#1d1d1f;letter-spacing:-.02em">${fmt(q.total)}</p>
+      <p style="margin:12px 0 0;font-size:${fitType({ cols: shown.length, max: 22 })};font-weight:700;color:#1d1d1f;letter-spacing:-.02em">${fmt(q.total)}</p>
       ${showTicker && parts.length ? `<p style="margin:6px 0 0;font-size:12px;color:#a1a1aa">${parts.join(' · ')}</p>` : ''}
     </div>`
   }).join('')
 }
 
+// ── One definition of a label-and-figure row ─────────────────────────────────
+// Used by every such row in this file. There used to be four separate copies
+// of this markup, so fixing one left the others broken — that is why the
+// Total line still split after the summary rows were fixed.
+//
+// It holds at any width with no breakpoint: the figure never wraps, and the
+// row does, with the figure pushed right. Label and figure either share a
+// line or take one each; they never fragment.
+const MONEY_ROW = 'display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px;'
+const MONEY_VAL = 'margin-left:auto;flex-shrink:0;white-space:nowrap;font-variant-numeric:tabular-nums;'
+
 const BOX_STYLE = 'background:#f5f5f7;border:1px solid #e5e5e5;border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:12px;'
-const BOX_ROW   = 'display:flex;justify-content:space-between;color:#6b6b6b;'
-const BOX_VAL   = 'font-weight:600;color:#3a3a3c;'
+const BOX_ROW   = MONEY_ROW + 'color:#6b6b6b;'
+const BOX_VAL   = MONEY_VAL + 'font-weight:600;color:#3a3a3c;'
 const BOX_SEP   = 'border-top:1px solid #e5e5e5;padding-top:6px;margin-top:6px;'
 
 function buildPaymentSectionHTML({ shown, paymentPlansByQuote, monthlyPlansByQuote = {}, paymentTerms = null, gridCols }) {
@@ -138,8 +154,8 @@ const GREEN = '#059669'
 // headline figure, with the money off in green.
 function buildSummarySectionHTML({ shown, gridCols }) {
   const row = (label, value, colour = '#6b6b6b', weight = '600') => `
-    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px;color:${colour}">
-      <span style="min-width:0">${esc(label)}</span><span style="flex-shrink:0;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:${weight}">${esc(value)}</span>
+    <div style="${MONEY_ROW}margin-bottom:6px;color:${colour}">
+      <span style="min-width:0;overflow-wrap:anywhere">${esc(label)}</span><span style="${MONEY_VAL}font-weight:${weight}">${esc(value)}</span>
     </div>`
   return `
     <div style="text-align:center;padding:32px 0 10px;">
@@ -157,9 +173,9 @@ function buildSummarySectionHTML({ shown, gridCols }) {
             ${q.user_disc_amount > 0 ? row('Discount' + pct,  `− ${fmt(q.user_disc_amount)}`, GREEN) : ''}
             ${q.gst_amount > 0 ? row('GST 5%', fmt(q.gst_amount), '#a1a1aa') : ''}
             ${q.pst_amount > 0 ? row('PST 7%', fmt(q.pst_amount), '#a1a1aa') : ''}
-            <div style="display:flex;justify-content:space-between;gap:12px;border-top:1px solid #e5e5e5;padding-top:8px;margin-top:8px;">
+            <div style="${MONEY_ROW}border-top:1px solid #e5e5e5;padding-top:8px;margin-top:8px;">
               <span style="font-weight:600;color:#3a3a3c">Total</span>
-              <span style="font-size:16px;font-weight:700;color:#1d1d1f">${fmt(q.total)}</span>
+              <span style="${MONEY_VAL}font-size:${fitType({ cols: shown.length, max: 16, min: 10, padPx: 64 })};font-weight:700;color:#1d1d1f">${fmt(q.total)}</span>
             </div>
           </div>
         </div>`
@@ -246,18 +262,19 @@ function buildPrintHTML(props) {
 // ─── Web (sticky-header) HTML ─────────────────────────────────────────────────
 function buildWebHTML(props) {
   const { shown } = props
-  const n       = shown.length
-  const colMin  = 260
-  const compact = n <= 2
+  const n = shown.length
 
-  // ≤2 columns: fluid grid that fills the viewport — no horizontal scroll needed
-  // 3+ columns: each column gets a 260px floor so content stays readable
-  const gridCols  = compact
-    ? `repeat(${n},minmax(0,1fr))`
-    : `repeat(${n},minmax(${colMin}px,1fr))`
-  const wrapStyle = compact
-    ? 'width:100%;padding-bottom:80px'
-    : `min-width:${n * colMin}px;margin:0 auto;padding-bottom:80px`
+  // No pixel floor, at any column count. A floor is a promise that the screen
+  // is at least n × 260px wide, which a phone does not keep — the page then
+  // scrolled sideways and the figures inside broke apart. Columns take an
+  // equal share of whatever width there is.
+  const gridCols  = `repeat(${n},minmax(0,1fr))`
+  // Up to two columns the sheet always fits the screen, at any width. Three
+  // or more cannot — four columns in 320px is 80px each — so those get a
+  // contained swipe rather than clipped figures.
+  const wrapStyle = n > 2
+    ? `min-width:${n * 210}px;margin:0 auto;padding-bottom:80px`
+    : 'width:100%;padding-bottom:80px' 
 
   const headers = buildVersionHeaderCells({ ...props, gridCols, cellPadding: '20px 16px 20px' })
   const body    = buildCategoryBlocks({ ...props, gridCols })
@@ -272,17 +289,19 @@ function buildWebHTML(props) {
     *{box-sizing:border-box;margin:0;padding:0}
     html,body{background:#fff;font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,sans-serif;color:#1d1d1f;-webkit-font-smoothing:antialiased}
     .wrap{${wrapStyle}}
+    .wrapscroll{${n > 2 ? 'overflow-x:auto;-webkit-overflow-scrolling:touch' : ''}}
     .sticky{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid #e5e5e5;}
     .hgrid{display:grid;grid-template-columns:${gridCols};}
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="wrapscroll"><div class="wrap">
     <div class="sticky">
       <div class="hgrid">${headers}</div>
     </div>
     ${body}
   </div>
+</div>
 </body>
 </html>`
 }
@@ -292,19 +311,22 @@ function buildWebHTML(props) {
 /**
  * One line of the summary.
  *
- * The figure never breaks. "− $605.00" contains a space, so in a narrow
- * column it used to wrap with the minus stranded on one line and the amount
- * on the next, beside a label that had wrapped too — four fragments where
- * there should be two. items-baseline keeps the figure level with the first
- * line of a label that does wrap.
+ * Holds at any width, with no breakpoint:
+ *   · the figure is nowrap, so "− $48,964.70" can never split in two
+ *   · the row may wrap, and the figure is pushed right with ml-auto, so when
+ *     label and figure cannot share a line the figure drops to its own line,
+ *     still right-aligned — two clean lines, never four fragments
+ *   · items-baseline keeps the figure level with the label's first line
+ * Nothing here asks the screen to be a particular size.
  */
 function SumRow({ label, value, green, muted }) {
+  const LBL = green ? 'text-emerald-600' : muted ? 'text-stone-400' : 'text-stone-500'
+  const VAL = green ? 'text-emerald-600 font-semibold'
+                    : muted ? 'text-stone-400' : 'font-semibold text-stone-700'
   return (
-    <div className="flex items-baseline justify-between gap-1.5 sm:gap-3">
-      <dt className={`min-w-0 ${green ? 'text-emerald-600' : muted ? 'text-stone-400' : 'text-stone-500'}`}>{label}</dt>
-      <dd className={`shrink-0 whitespace-nowrap tabular-nums ${
-        green ? 'text-emerald-600 font-semibold'
-              : muted ? 'text-stone-400' : 'font-semibold text-stone-700'}`}>{value}</dd>
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <dt className={`min-w-0 ${LBL}`}>{label}</dt>
+      <dd className={`ml-auto shrink-0 whitespace-nowrap tabular-nums ${VAL}`}>{value}</dd>
     </div>
   )
 }
@@ -323,8 +345,8 @@ export default function ComparisonView({ contactId, currentQuoteId, versionOrder
   const [showPayment,      setShowPayment]       = useState(false)
   const [loading,          setLoading]           = useState(true)
   const [shareStatus,      setShareStatus]       = useState(null) // null | 'uploading' | 'done' | 'error'
-  // Two columns side by side on a phone, scaled to fit, rather than a sheet
-  // that scrolls sideways.
+  // How many options to put side by side — a product decision, not a layout
+  // one. The sheet itself is correct at any width without being told.
   const [isNarrow, setIsNarrow] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches)
   const translations = useTranslations()
@@ -644,8 +666,8 @@ export default function ComparisonView({ contactId, currentQuoteId, versionOrder
             {shown.length === 0 ? (
               <p className="text-xs text-stone-400 text-center py-16">Select at least one option.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <div style={isNarrow ? undefined : { minWidth: `${cols * COL_MIN_PX}px` }}>
+              <div>
+                <div>
 
                   {/* Version headers */}
                   <div className="grid" style={gridStyle}>
@@ -738,9 +760,9 @@ export default function ComparisonView({ contactId, currentQuoteId, versionOrder
                                 )}
                                 {q.gst_amount > 0 && <SumRow label="GST 5%" value={fmt(q.gst_amount)} muted />}
                                 {q.pst_amount > 0 && <SumRow label="PST 7%" value={fmt(q.pst_amount)} muted />}
-                                <div className="flex items-baseline justify-between gap-2 pt-2 mt-1 border-t border-stone-200">
+                                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-2 mt-1 border-t border-stone-200">
                                   <dt className="font-semibold text-stone-700">Total</dt>
-                                  <dd className="shrink-0 whitespace-nowrap tabular-nums text-sm sm:text-base font-bold text-stone-900">{fmt(q.total)}</dd>
+                                  <dd className="ml-auto shrink-0 whitespace-nowrap tabular-nums text-[clamp(13px,1.8vw,16px)] font-bold text-stone-900">{fmt(q.total)}</dd>
                                 </div>
                               </dl>
                             </div>

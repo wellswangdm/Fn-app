@@ -8,6 +8,8 @@
 // This is what a family looks at. It is not a diff table.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { fitType } from '../../lib/moneyType.js'
+
 function fmt(n) {
   return n == null ? '—' : `$${Number(n).toLocaleString('en-CA', { minimumFractionDigits: 2 })}`
 }
@@ -21,23 +23,24 @@ function pct(rate, fallback) {
 export default function CemeteryCompareSheet({
   quotes = [], sections = [],
   showPrices = true, showImages = true, showTicker = true, showPayment = true,
-  zh = false, isNarrow = false,
+  zh = false,
 }) {
   if (quotes.length === 0) return null
 
   const cols      = quotes.length
-  // On a phone the columns fill the screen instead of forcing it to scroll
-  // sideways; 260px each only makes sense where there is 260px each to give.
+  // Columns are always an equal share of whatever width there is. No pixel
+  // floor and no media query: the layout is correct because of how it is
+  // built, not because something measured the screen and picked a branch.
   const gridStyle = { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }
   const hasPlans  = quotes.some(q => q.isMonthlyPaymentEnabled && q.plan?.monthly > 0)
 
-  // Cap the columns and centre them. Letting them stretch to the full width
-  // of a wide screen leaves each column's centred content marooned with a
-  // canyon of empty space down the middle.
+  // A max width keeps columns from sprawling on a wide screen; a max can
+  // never cause overflow. Up to two columns the sheet fits any screen. Three
+  // or more cannot — four columns in 320px is 80px each — so only those get a
+  // contained swipe, and even then nothing is clipped.
   const COL_MAX = 330
-  const frame   = isNarrow
-    ? {}
-    : { maxWidth: cols * COL_MAX, margin: '0 auto', minWidth: cols * 260 }
+  const frame   = { maxWidth: cols * COL_MAX, margin: '0 auto',
+                    ...(cols > 2 ? { minWidth: cols * 210 } : {}) }
 
   // Hairline between columns so a long list stays readable across. Both this
   // and the section bands below are screen furniture — on paper they come out
@@ -45,8 +48,8 @@ export default function CemeteryCompareSheet({
   const cell = i => (i === 0 ? '' : 'shadow-[inset_1px_0_0_#efeff1] print:shadow-none')
 
   return (
-    <div className="overflow-x-auto">
-      <div style={isNarrow ? undefined : { minWidth: cols * 260 }}>
+    <div className={cols > 2 ? 'overflow-x-auto' : ''}>
+      <div style={cols > 2 ? { minWidth: cols * 210 } : undefined}>
 
         {/* Column headers */}
         <div className="grid" style={{ ...gridStyle, ...frame }}>
@@ -63,7 +66,8 @@ export default function CemeteryCompareSheet({
                 </p>
                 {q.parkName && <p className="text-[11px] sm:text-sm text-stone-400 mt-1 sm:mt-1.5 leading-snug">{q.parkName}</p>}
                 {/* The total is the figure that matters, not a billboard. */}
-                <p className="text-xl sm:text-2xl font-bold text-stone-900 mt-3 tracking-tight">
+                <p className="font-bold text-stone-900 mt-3 tracking-tight"
+                   style={{ fontSize: fitType({ cols, max: 24 }) }}>
                   {fmt(q.totals.grandTotal)}
                 </p>
                 {showTicker && parts.length > 0 && (
@@ -154,9 +158,10 @@ export default function CemeteryCompareSheet({
                     {t.pstTotal > 0 && (
                       <Row label={`PST ${pct(q.pstRate, 0.07)}`} value={fmt(t.pstTotal)} muted />
                     )}
-                    <div className="flex items-baseline justify-between gap-2 pt-2 mt-1 border-t border-stone-200">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-2 mt-1 border-t border-stone-200">
                       <dt className="font-semibold text-stone-700">{zh ? '總額' : 'Total'}</dt>
-                      <dd className="shrink-0 whitespace-nowrap tabular-nums text-sm sm:text-base font-bold text-stone-900">{fmt(t.grandTotal)}</dd>
+                      <dd className="ml-auto shrink-0 whitespace-nowrap tabular-nums font-bold text-stone-900"
+                          style={{ fontSize: fitType({ cols, max: 16, min: 10, padPx: 64 }) }}>{fmt(t.grandTotal)}</dd>
                     </div>
                   </dl>
                 </div>
@@ -190,7 +195,8 @@ export default function CemeteryCompareSheet({
                       </div>
                       {/* A monthly instalment is supporting detail under the
                           total, so it is sized like one. */}
-                      <p className="text-center text-base font-semibold text-stone-800 mt-3 tracking-tight">
+                      <p className="text-center font-semibold text-stone-800 mt-3 tracking-tight"
+                        style={{ fontSize: fitType({ cols, chars: 10, max: 16, min: 10, padPx: 64 }) }}>
                         {fmt(q.plan.monthly)}
                       </p>
                       <p className="text-center text-xs text-stone-400 mt-0.5">
@@ -218,22 +224,22 @@ export default function CemeteryCompareSheet({
 /**
  * One line of the summary.
  *
- * The figure never breaks. "− $48,964.70" contains a space, so in a narrow
- * column it used to wrap with the minus stranded on one line and the amount
- * on the next, beside a label that had wrapped too. items-baseline keeps the
- * figure level with the first line of a label that does wrap.
+ * Holds at any width, with no breakpoint:
+ *   · the figure is nowrap, so "− $48,964.70" can never split in two
+ *   · the row may wrap, and the figure is pushed right with ml-auto, so when
+ *     label and figure cannot share a line the figure drops to its own line,
+ *     still right-aligned — two clean lines, never four fragments
+ *   · items-baseline keeps the figure level with the label's first line
+ * Nothing here asks the screen to be a particular size.
  */
 function Row({ label, value, green, muted }) {
+  const LBL = green ? 'text-emerald-600' : muted ? 'text-stone-400' : 'text-stone-500'
+  const VAL = green ? 'text-emerald-600 font-semibold'
+                    : muted ? 'text-stone-400' : 'font-semibold text-stone-700'
   return (
-    <div className="flex items-baseline justify-between gap-1.5 sm:gap-3">
-      <dt className={`min-w-0 ${green ? 'text-emerald-600' : muted ? 'text-stone-400' : 'text-stone-500'}`}>
-        {label}
-      </dt>
-      <dd className={`shrink-0 whitespace-nowrap tabular-nums ${
-        green ? 'text-emerald-600 font-semibold'
-              : muted ? 'text-stone-400' : 'font-semibold text-stone-700'}`}>
-        {value}
-      </dd>
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <dt className={`min-w-0 ${LBL}`}>{label}</dt>
+      <dd className={`ml-auto shrink-0 whitespace-nowrap tabular-nums ${VAL}`}>{value}</dd>
     </div>
   )
 }
