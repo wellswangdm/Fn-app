@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
+import ProfileButton from '../components/ProfileButton.jsx'
 import ComparisonView from '../components/ComparisonView.jsx'
 import { versionNameOf } from '../lib/versionLabel.js'
 
@@ -48,40 +49,10 @@ export default function QuoteList({ onNew, onEdit, onSignOut, onSwitchPortal, us
   const [deleting,    setDeleting]    = useState(null)
   const [duplicating, setDuplicating] = useState(null)
   const [comparing,   setComparing]   = useState(null)   // { contactId, versionOrder }
-  const [editProfile, setEditProfile] = useState(false)
-  const [profile,     setProfile]     = useState({ name: '', phone: '', advisorEmail: '' })
-  const [profSaving,  setProfSaving]  = useState(false)
-  const [profMsg,     setProfMsg]     = useState(null)
 
   useEffect(() => { loadQuotes() }, [])
 
-  async function openProfile() {
-    const name = user?.user_metadata?.full_name || user?.user_metadata?.name || ''
-    let phone = '', advisorEmail = ''
-    if (userId) {
-      const { data } = await supabase.from('profiles').select('phone, advisor_email').eq('id', userId).single()
-      phone        = data?.phone         || ''
-      advisorEmail = data?.advisor_email || ''
-    }
-    setProfile({ name, phone, advisorEmail })
-    setProfMsg(null)
-    setEditProfile(true)
-  }
 
-  async function saveProfile() {
-    setProfSaving(true)
-    setProfMsg(null)
-    const [profResult, authResult] = await Promise.all([
-      supabase.from('profiles').upsert({
-        id: userId, full_name: profile.name, phone: profile.phone,
-        advisor_email: profile.advisorEmail, updated_at: new Date().toISOString(),
-      }),
-      supabase.auth.updateUser({ data: { full_name: profile.name } }),
-    ])
-    setProfSaving(false)
-    const err = profResult.error || authResult.error
-    setProfMsg(err ? { ok: false, text: err.message } : { ok: true, text: 'Profile updated.' })
-  }
 
   async function loadQuotes() {
     setLoading(true)
@@ -170,24 +141,7 @@ export default function QuoteList({ onNew, onEdit, onSignOut, onSwitchPortal, us
           </div>
 
           <div className="flex items-center gap-1 shrink-0 ml-auto">
-            {user && (() => {
-              const name    = user.user_metadata?.full_name || user.user_metadata?.name || ''
-              const email   = user.email || ''
-              const initial = (name || email).charAt(0).toUpperCase()
-              return (
-                <button onClick={openProfile} title="Edit profile"
-                        className="flex items-center gap-2.5 mr-1 hover:opacity-70 transition-opacity">
-                  <div className="w-8 h-8 rounded-full bg-stone-100 border border-stone-200 text-stone-600
-                                  flex items-center justify-center text-sm font-semibold shrink-0">
-                    {initial}
-                  </div>
-                  <div className="hidden lg:block text-right">
-                    {name && <p className="text-sm font-medium leading-tight text-stone-700">{name}</p>}
-                    <p className="text-xs text-stone-400 leading-tight">{email}</p>
-                  </div>
-                </button>
-              )
-            })()}
+            <ProfileButton user={user} userId={userId} className="mr-1" />
 
             {onSwitchPortal && (
               <button onClick={onSwitchPortal}
@@ -341,34 +295,6 @@ export default function QuoteList({ onNew, onEdit, onSignOut, onSwitchPortal, us
           versionOrder={comparing.versionOrder}
           onClose={() => setComparing(null)}
         />
-      )}
-
-      {/* Profile dialog */}
-      {editProfile && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm">
-            <h3 className="text-sm font-bold text-stone-800 mb-4">Edit Profile</h3>
-
-            <label className="text-xs font-medium text-stone-600 block mb-1">Full name</label>
-            <input className="input w-full text-sm mb-3" value={profile.name} onChange={e => setProfile(p => ({ ...p, name: e.target.value }))} autoFocus />
-
-            <label className="text-xs font-medium text-stone-600 block mb-1">Phone</label>
-            <input className="input w-full text-sm mb-3" value={profile.phone} onChange={e => setProfile(p => ({ ...p, phone: e.target.value }))} placeholder="e.g. 778-866-8863" />
-
-            <label className="text-xs font-medium text-stone-600 block mb-1">Advisor email</label>
-            <input className="input w-full text-sm mb-3" type="email" value={profile.advisorEmail} onChange={e => setProfile(p => ({ ...p, advisorEmail: e.target.value }))} placeholder="shown on quotes" />
-
-            <label className="text-xs font-medium text-stone-500 block mb-1">Login email</label>
-            <p className="text-sm text-stone-400 bg-stone-50 border border-stone-200 rounded-lg px-3 py-2 mb-4">{user?.email}</p>
-
-            {profMsg && <p className={`text-xs mb-3 ${profMsg.ok ? 'text-green-600' : 'text-red-500'}`}>{profMsg.text}</p>}
-
-            <div className="flex gap-2 justify-end">
-              <button onClick={() => setEditProfile(false)} className="btn-secondary text-xs py-1.5 px-4">Close</button>
-              <button onClick={saveProfile} disabled={profSaving} className="btn-primary text-xs py-1.5 px-4">{profSaving ? 'Saving…' : 'Save'}</button>
-            </div>
-          </div>
-        </div>
       )}
 
       {/* Duplicate dialog */}

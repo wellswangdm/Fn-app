@@ -3,6 +3,7 @@ import CemeteryQuoteList   from './CemeteryQuoteList.jsx'
 import CemeteryQuoteEditor from './CemeteryQuoteEditor.jsx'
 import CemeteryCompare     from '../components/cemetery/CemeteryCompare.jsx'
 import NicheUrnCatalog     from '../components/cemetery/NicheUrnCatalog.jsx'
+import ProfileButton       from '../components/ProfileButton.jsx'
 import { fetchParks, fetchAdvisor, CemeterySchemaError } from '../lib/cemetery.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -28,10 +29,6 @@ export default function CemeteryPortal({ onSwitchPortal, onSignOut, user }) {
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState('')
   const [schemaMissing, setSchemaMissing] = useState(false)
-
-  const name    = advisor?.name || user?.user_metadata?.full_name || user?.user_metadata?.name || ''
-  const email   = advisor?.email || user?.email || ''
-  const initial = (name || email).charAt(0).toUpperCase()
 
   useEffect(() => {
     let alive = true
@@ -76,12 +73,15 @@ export default function CemeteryPortal({ onSwitchPortal, onSignOut, user }) {
             </p>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0 ml-auto">
+          {/* Wraps and shrinks rather than holding its width: six controls at
+              their natural size are wider than a phone, and shrink-0 here was
+              pushing the whole header sideways. */}
+          <div className="flex flex-wrap items-center justify-end gap-1 ml-auto min-w-0">
             {parks.length > 0 && (
               <select
                 value={parkId}
                 onChange={e => selectPark(e.target.value)}
-                className="input text-xs py-1.5 max-w-[180px] sm:max-w-[220px] truncate mr-1"
+                className="input text-xs py-1.5 w-auto min-w-0 max-w-[180px] sm:max-w-[220px] truncate mr-1"
                 aria-label="Select park"
               >
                 {parks.map(p => (
@@ -90,18 +90,15 @@ export default function CemeteryPortal({ onSwitchPortal, onSignOut, user }) {
               </select>
             )}
 
-            {(name || email) && (
-              <div className="hidden lg:flex items-center gap-2.5 mr-1">
-                <div className="w-8 h-8 rounded-full bg-stone-100 border border-stone-200 text-stone-600
-                                flex items-center justify-center text-sm font-semibold shrink-0">
-                  {initial}
-                </div>
-                <div className="text-right">
-                  {name && <p className="text-sm font-medium leading-tight text-stone-700">{name}</p>}
-                  <p className="text-xs text-stone-400 leading-tight">{email}</p>
-                </div>
-              </div>
-            )}
+            {/* Saving re-reads the advisor so this portal's letterhead picks
+                up a corrected phone or email without a reload. */}
+            <ProfileButton user={user} userId={user?.id} className="mr-1"
+                           onSaved={async () => {
+                             try {
+                               const adv = await fetchAdvisor(user)
+                               setAdvisor({ ...adv, userId: user?.id })
+                             } catch { /* the save itself already reported */ }
+                           }} />
 
             {/* The permitted-urn list belongs to Ocean View, not to whichever
                 park is selected, so it sits here rather than in a quote. */}

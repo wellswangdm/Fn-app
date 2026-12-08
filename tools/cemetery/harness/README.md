@@ -15,6 +15,7 @@ an environment variable, so the real pages run against controlled data:
 | `HARNESS_OLDDB=1` | `/list.html` | a database missing the version columns |
 | `HARNESS_EDITOR=1` | `/qeditor.html` | option switcher, Add option, Template |
 | `HARNESS_FUNERAL=1` | `/funeral.html` | the funeral comparison + summary |
+| `HARNESS_PORTAL=1` | `/portalselect.html` | the portal chooser, with the profile button |
 | `HARNESS_URNS=1` | `/urns.html` | the Ocean View niche urn catalogue, both audiences |
 | `HARNESS_URNS=1` | `/urns.html?standalone=1` | the same catalogue as `/urns` serves it |
 | (none) | `/`, `/compare.html` | quote building and the comparison sheet |

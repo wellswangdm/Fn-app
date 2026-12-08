@@ -1,4 +1,5 @@
 import { PORTALS } from '../lib/portals.js'
+import ProfileButton from '../components/ProfileButton.jsx'
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 
@@ -68,10 +69,6 @@ function PortalCard({ portal, onSelect }) {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function PortalSelect({ user, onSelect, onSignOut }) {
-  const name    = user?.user_metadata?.full_name || user?.user_metadata?.name || ''
-  const email   = user?.email || ''
-  const initial = (name || email).charAt(0).toUpperCase()
-
   return (
     <div className="min-h-screen bg-stone-50 flex flex-col">
 
@@ -83,18 +80,7 @@ export default function PortalSelect({ user, onSelect, onSignOut }) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {(name || email) && (
-              <div className="flex items-center gap-2.5 mr-1">
-                <div className="w-8 h-8 rounded-full bg-stone-100 border border-stone-200 text-stone-600
-                                flex items-center justify-center text-sm font-semibold shrink-0">
-                  {initial}
-                </div>
-                <div className="hidden sm:block text-right">
-                  {name && <p className="text-sm font-medium leading-tight text-stone-700">{name}</p>}
-                  <p className="text-xs text-stone-400 leading-tight">{email}</p>
-                </div>
-              </div>
-            )}
+            <ProfileButton user={user} className="mr-1" />
             <button onClick={onSignOut}
                     className="text-xs text-stone-400 hover:text-stone-700 transition-colors px-3 py-2">
               Sign out
