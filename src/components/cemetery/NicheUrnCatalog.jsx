@@ -16,6 +16,11 @@ import { CemeterySchemaError } from '../../lib/cemeterySchemaError.js'
 // that survives a restart is a preference that will one day be left on Advisor
 // while a family is looking at the screen, so this always opens on Family.
 //
+// The same component serves the signed-out page at /urns, with `shared`. There
+// the Advisor control is not merely hidden, it does not exist: the switch is
+// the only thing standing between a family and the trade detail, so a shared
+// page must not be one tap or one devtools poke away from it.
+//
 // Layout holds at any width without being measured: the grid is a column
 // count, the cards have no pixel floors, and the whole screen is one scroll
 // container rather than a scroller inside a scroller.
@@ -49,13 +54,14 @@ function Picture({ urn, missing, onMissing, className = '' }) {
   )
 }
 
-export default function NicheUrnCatalog({ onClose }) {
+export default function NicheUrnCatalog({ onClose, shared = false }) {
   const [urns,    setUrns]    = useState([])
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState('')
   const [schemaMissing, setSchemaMissing] = useState(false)
 
-  const [advisor, setAdvisor] = useState(false)   // always opens on the family view
+  const [wantAdvisor, setAdvisor] = useState(false)  // always opens on the family view
+  const advisor = wantAdvisor && !shared             // a shared page has no advisor view at all
   const [search,  setSearch]  = useState('')
   const [family,  setFamily]  = useState('')      // '' = every family
   const [sortKey, setSortKey] = useState('list')
@@ -88,11 +94,13 @@ export default function NicheUrnCatalog({ onClose }) {
   // advisor's place in a list they are part way through.
   useEffect(() => {
     function onKey(e) {
-      if (e.key === 'Escape') { openId ? setOpenId(null) : onClose?.() }
+      if (e.key !== 'Escape') return
+      if (openId) setOpenId(null)
+      else if (!shared) onClose?.()   // a shared page has nothing to close back to
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [openId, onClose])
+  }, [openId, onClose, shared])
 
   // Only families that actually come in more than one version earn a chip.
   // Chipping all 25 names filled a phone screen before a single urn appeared,
@@ -143,29 +151,33 @@ export default function NicheUrnCatalog({ onClose }) {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 ml-auto shrink-0">
-            {/* Which audience is looking. Quiet at rest, obvious once on. */}
-            <div className="inline-flex rounded-lg border border-stone-200 p-0.5 bg-stone-50">
-              {[['Family', false], ['Advisor', true]].map(([label, val]) => (
-                <button
-                  key={label}
-                  onClick={() => setAdvisor(val)}
-                  aria-pressed={advisor === val}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                    advisor === val
-                      ? 'bg-white text-stone-900 shadow-sm'
-                      : 'text-stone-500 hover:text-stone-700'}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+          {!shared && (
+            <div className="flex items-center gap-2 ml-auto shrink-0">
+              {/* Which audience is looking. Quiet at rest, obvious once on. */}
+              <div className="inline-flex rounded-lg border border-stone-200 p-0.5 bg-stone-50">
+                {[['Family', false], ['Advisor', true]].map(([label, val]) => (
+                  <button
+                    key={label}
+                    onClick={() => setAdvisor(val)}
+                    aria-pressed={advisor === val}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                      advisor === val
+                        ? 'bg-white text-stone-900 shadow-sm'
+                        : 'text-stone-500 hover:text-stone-700'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
 
-            <button onClick={onClose}
-                    className="text-xs text-stone-400 hover:text-stone-700 transition-colors px-3 py-2">
-              Close
-            </button>
-          </div>
+              <ShareLink />
+
+              <button onClick={onClose}
+                      className="text-xs text-stone-400 hover:text-stone-700 transition-colors px-3 py-2">
+                Close
+              </button>
+            </div>
+          )}
         </div>
 
         {/* ── Search, families, sort ─────────────────────────────────────── */}
@@ -275,6 +287,44 @@ export default function NicheUrnCatalog({ onClose }) {
                 onClose={() => setOpenId(null)} />
       )}
     </div>
+  )
+}
+
+/**
+ * The link a family opens on their own phone. Copying is attempted first and
+ * the address is shown either way: clipboard access is refused often enough —
+ * an insecure origin, an older browser, a locked-down device — that a button
+ * which only ever says "Copied" would sometimes be lying.
+ */
+function ShareLink() {
+  const url = `${window.location.origin}/urns`
+  const [state, setState] = useState('idle')   // idle | copied | shown
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url)
+      setState('copied')
+      setTimeout(() => setState('idle'), 2500)
+    } catch {
+      setState('shown')
+    }
+  }
+
+  if (state === 'shown') {
+    return (
+      <span className="text-[11px] text-stone-500 font-mono px-2 py-1 bg-stone-50
+                       border border-stone-200 rounded-lg select-all break-all max-w-[220px]">
+        {url}
+      </span>
+    )
+  }
+
+  return (
+    <button onClick={copy}
+            title="Copy the link a family can open on their own phone"
+            className="text-xs text-stone-400 hover:text-stone-700 transition-colors px-3 py-2">
+      {state === 'copied' ? 'Link copied' : 'Share link'}
+    </button>
   )
 }
 

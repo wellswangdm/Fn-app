@@ -7,6 +7,7 @@ import SetPasswordPage from './pages/SetPasswordPage.jsx'
 import ShareView from './pages/ShareView.jsx'
 import PortalSelect from './pages/PortalSelect.jsx'
 import CemeteryPortal from './pages/CemeteryPortal.jsx'
+import NicheUrnCatalog from './components/cemetery/NicheUrnCatalog.jsx'
 
 // Capture invite/recovery flag before Supabase strips the URL hash
 const hashParams    = new URLSearchParams(window.location.hash.replace('#', ''))
@@ -14,8 +15,16 @@ const NEEDS_PW_FLAG = ['invite', 'recovery'].includes(hashParams.get('type'))
 
 const SHARE_ID = window.location.pathname.match(/^\/share\/([a-f0-9-]{36})$/)?.[1] ?? null
 
+// The urn catalogue a family can open on their own phone. A fixed path, not a
+// secret token — the link is meant to be sent, printed on a card and reopened
+// later, so it has to stay the same. It reads cemetery.niche_urns signed out,
+// which is granted in supabase/migration_cemetery_niche_urns_public_read.sql
+// and can be taken away there; nothing else in the cemetery schema opens up.
+const SHOW_URNS = /^\/urns\/?$/.test(window.location.pathname)
+
 export default function App() {
-  if (SHARE_ID) return <ShareView id={SHARE_ID} />
+  if (SHARE_ID)  return <ShareView id={SHARE_ID} />
+  if (SHOW_URNS) return <NicheUrnCatalog shared />
   const [session,        setSession]       = useState(undefined) // undefined = still loading
   const [needsPassword,  setNeedsPassword] = useState(NEEDS_PW_FLAG)
   const [portal,         setPortal]        = useState(null)      // null = portal chooser
