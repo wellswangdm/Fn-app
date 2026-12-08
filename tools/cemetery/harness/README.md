@@ -15,6 +15,9 @@ an environment variable, so the real pages run against controlled data:
 | `HARNESS_OLDDB=1` | `/list.html` | a database missing the version columns |
 | `HARNESS_EDITOR=1` | `/qeditor.html` | option switcher, Add option, Template |
 | `HARNESS_FUNERAL=1` | `/funeral.html` | the funeral comparison + summary |
+| `HARNESS_URNS=1` | `/urns.html` | the Ocean View niche urn catalogue, both audiences |
 | (none) | `/`, `/compare.html` | quote building and the comparison sheet |
 
 `fixture.json` is real seeded data, exported from the 6800 seed.
+`urnRows.js` is generated from `supabase/migration_cemetery_niche_urns.sql`,
+so the catalogue harness shows the real 41 rows and the real picture paths.

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import CemeteryQuoteList   from './CemeteryQuoteList.jsx'
 import CemeteryQuoteEditor from './CemeteryQuoteEditor.jsx'
 import CemeteryCompare     from '../components/cemetery/CemeteryCompare.jsx'
+import NicheUrnCatalog     from '../components/cemetery/NicheUrnCatalog.jsx'
 import { fetchParks, fetchAdvisor, CemeterySchemaError } from '../lib/cemetery.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -23,6 +24,7 @@ export default function CemeteryPortal({ onSwitchPortal, onSignOut, user }) {
   const [view,    setView]    = useState('list')      // 'list' | 'editor'
   const [editId,  setEditId]  = useState(null)
   const [comparing, setComparing] = useState(null)    // contactId of the family being compared
+  const [urnsOpen,  setUrnsOpen]  = useState(false)   // Ocean View niche urn catalogue
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState('')
   const [schemaMissing, setSchemaMissing] = useState(false)
@@ -100,6 +102,14 @@ export default function CemeteryPortal({ onSwitchPortal, onSignOut, user }) {
                 </div>
               </div>
             )}
+
+            {/* The permitted-urn list belongs to Ocean View, not to whichever
+                park is selected, so it sits here rather than in a quote. */}
+            <button onClick={() => setUrnsOpen(true)}
+                    title="Urns permitted in Ocean View's glass-fronted niches"
+                    className="text-xs text-stone-500 hover:text-stone-800 transition-colors px-3 py-2">
+              Niche urns
+            </button>
 
             <button onClick={onSwitchPortal}
                     className="text-xs text-stone-400 hover:text-stone-700 transition-colors px-3 py-2">
@@ -180,6 +190,9 @@ export default function CemeteryPortal({ onSwitchPortal, onSignOut, user }) {
           <CemeteryCompare park={park} contactId={comparing}
                            onClose={() => setComparing(null)} />
         )}
+
+        {/* Opens over everything, and needs no park — the list is Ocean View's. */}
+        {urnsOpen && <NicheUrnCatalog onClose={() => setUrnsOpen(false)} />}
       </main>
     </div>
   )
