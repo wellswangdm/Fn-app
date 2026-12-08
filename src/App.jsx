@@ -15,18 +15,20 @@ const NEEDS_PW_FLAG = ['invite', 'recovery'].includes(hashParams.get('type'))
 
 const SHARE_ID = window.location.pathname.match(/^\/share\/([a-f0-9-]{36})$/)?.[1] ?? null
 
-// The urn catalogue on a page of its own, so one advisor can send another
-// straight to it instead of saying which button to press. A fixed path, not a
-// secret token — the link is meant to be sent, bookmarked and reopened later,
-// so it has to stay the same.
+// The urn catalogue on a page of its own, for advisors who have no account:
+// it opens without signing in and shows the advisor view, supplier and HMIS
+// code included. A fixed path, not a secret token — the link is meant to be
+// sent, bookmarked and reopened later, so it has to stay the same.
 //
-// It is for advisors, and it shows what advisors are shown — supplier, HMIS
-// code, fit counts — so it sits BEHIND the sign-in, below, rather than beside
-// ShareView. Nothing in cemetery.niche_urns is readable signed out.
+// It is the ONLY page that opens signed out besides a shared comparison.
+// Everything below still needs a session, and anon can read exactly one table
+// — see supabase/migration_cemetery_niche_urns_public_read.sql, which is also
+// where that access is taken away again.
 const SHOW_URNS = /^\/urns\/?$/.test(window.location.pathname)
 
 export default function App() {
   if (SHARE_ID)  return <ShareView id={SHARE_ID} />
+  if (SHOW_URNS) return <NicheUrnCatalog standalone />
   const [session,        setSession]       = useState(undefined) // undefined = still loading
   const [needsPassword,  setNeedsPassword] = useState(NEEDS_PW_FLAG)
   const [portal,         setPortal]        = useState(null)      // null = portal chooser
@@ -55,10 +57,6 @@ export default function App() {
 
   if (!session)       return <LoginPage />
   if (needsPassword)  return <SetPasswordPage onDone={() => setNeedsPassword(false)} />
-
-  // Signing in on /urns lands on the catalogue, not on the portal chooser —
-  // the link said where it was going.
-  if (SHOW_URNS) return <NicheUrnCatalog standalone />
 
   // After sign-in, pick a portal before entering an app
   if (!portal) return (

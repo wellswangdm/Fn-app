@@ -16,10 +16,10 @@ import { CemeterySchemaError } from '../../lib/cemeterySchemaError.js'
 // that survives a restart is a preference that will one day be left on Advisor
 // while a family is looking at the screen, so this always opens on Family.
 //
-// The same component serves /urns, a page of its own that one advisor can send
-// to another, with `standalone`. That page is behind the sign-in and is opened
-// by an advisor who followed an advisor's link, so it starts on Advisor; the
-// switch stays, because the screen still gets turned round.
+// The same component serves /urns, with `standalone`: a page of its own that
+// opens WITHOUT a sign-in, for advisors who have no account. Whoever followed
+// that link is an advisor, so it starts on Advisor; the switch stays, because
+// the screen still gets turned round to a family.
 //
 // Layout holds at any width without being measured: the grid is a column
 // count, the cards have no pixel floors, and the whole screen is one scroll
@@ -61,8 +61,9 @@ export default function NicheUrnCatalog({ onClose, standalone = false }) {
   const [schemaMissing, setSchemaMissing] = useState(false)
 
   // Opened from the portal it starts on Family, so turning the screen round is
-  // never one forgotten toggle away from the trade detail. Opened by its own
-  // link it starts on Advisor: whoever followed that link is an advisor.
+  // never one forgotten toggle away from the trade detail. Opened at /urns it
+  // starts on Advisor: that link is sent to advisors, and the trade detail is
+  // the reason it is sent.
   const [advisor, setAdvisor] = useState(standalone)
   const [search,  setSearch]  = useState('')
   const [family,  setFamily]  = useState('')      // '' = every family
@@ -174,9 +175,12 @@ export default function NicheUrnCatalog({ onClose, standalone = false }) {
             <ShareLink />
 
             {standalone ? (
+              // Signed out this leads to the sign-in; with a session it lands
+              // on the portal chooser. "Sign in" is the honest label for the
+              // page's own audience, and harmless for anyone already in.
               <a href="/"
                  className="text-xs text-stone-400 hover:text-stone-700 transition-colors px-3 py-2">
-                Portal
+                Sign in
               </a>
             ) : (
               <button onClick={onClose}

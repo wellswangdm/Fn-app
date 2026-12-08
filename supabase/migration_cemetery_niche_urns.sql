@@ -59,7 +59,12 @@ create policy cem_read on cemetery.niche_urns
   for select to authenticated using (true);
 
 grant select on cemetery.niche_urns to authenticated;
-revoke all on cemetery.niche_urns from anon;
+
+-- Nothing is revoked from anon here on purpose. This file is re-run whenever
+-- the price list changes, and a revoke would quietly switch off the signed-out
+-- catalogue at /urns every time. Signed-out access is granted, and can be
+-- taken away again, in migration_cemetery_niche_urns_public_read.sql — one
+-- file, so there is one place to look when asking who can read this table.
 
 begin;
 
