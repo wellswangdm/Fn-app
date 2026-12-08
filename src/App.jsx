@@ -15,16 +15,18 @@ const NEEDS_PW_FLAG = ['invite', 'recovery'].includes(hashParams.get('type'))
 
 const SHARE_ID = window.location.pathname.match(/^\/share\/([a-f0-9-]{36})$/)?.[1] ?? null
 
-// The urn catalogue a family can open on their own phone. A fixed path, not a
-// secret token — the link is meant to be sent, printed on a card and reopened
-// later, so it has to stay the same. It reads cemetery.niche_urns signed out,
-// which is granted in supabase/migration_cemetery_niche_urns_public_read.sql
-// and can be taken away there; nothing else in the cemetery schema opens up.
+// The urn catalogue on a page of its own, so one advisor can send another
+// straight to it instead of saying which button to press. A fixed path, not a
+// secret token — the link is meant to be sent, bookmarked and reopened later,
+// so it has to stay the same.
+//
+// It is for advisors, and it shows what advisors are shown — supplier, HMIS
+// code, fit counts — so it sits BEHIND the sign-in, below, rather than beside
+// ShareView. Nothing in cemetery.niche_urns is readable signed out.
 const SHOW_URNS = /^\/urns\/?$/.test(window.location.pathname)
 
 export default function App() {
   if (SHARE_ID)  return <ShareView id={SHARE_ID} />
-  if (SHOW_URNS) return <NicheUrnCatalog shared />
   const [session,        setSession]       = useState(undefined) // undefined = still loading
   const [needsPassword,  setNeedsPassword] = useState(NEEDS_PW_FLAG)
   const [portal,         setPortal]        = useState(null)      // null = portal chooser
@@ -53,6 +55,10 @@ export default function App() {
 
   if (!session)       return <LoginPage />
   if (needsPassword)  return <SetPasswordPage onDone={() => setNeedsPassword(false)} />
+
+  // Signing in on /urns lands on the catalogue, not on the portal chooser —
+  // the link said where it was going.
+  if (SHOW_URNS) return <NicheUrnCatalog standalone />
 
   // After sign-in, pick a portal before entering an app
   if (!portal) return (
