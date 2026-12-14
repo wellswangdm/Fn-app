@@ -4,7 +4,7 @@ import {
   fetchQuotes, fetchQuote, fromDbQuote, fetchProductMeta, createComparisonShare,
 } from '../../lib/cemetery.js'
 import { calcCemeteryTotals, paymentPlanSummary } from '../../lib/cemeteryTotals.js'
-import { buildComparisonSections, sectionsHaveImages } from '../../lib/cemeteryCompare.js'
+import { buildComparisonSections, sectionsHaveImages, leadImageByQuote } from '../../lib/cemeteryCompare.js'
 import { buildCemeteryPrintHTML, buildCemeteryWebHTML } from '../../lib/cemeteryCompareHtml.js'
 import { useChineseMode } from '../../lib/useChineseMode.js'
 import { optionName, propertyNameOf } from '../../lib/cemeteryOptionLabel.js'
@@ -32,6 +32,9 @@ export default function CemeteryCompare({ park, contactId, onClose }) {
 
   const [showPrices,  setShowPrices]  = useState(true)
   const [showImages,  setShowImages]  = useState(true)
+  // Off by default: the picture at the top is a presentation choice for a
+  // family sitting in front of the screen, not something every print needs.
+  const [topImage,    setTopImage]    = useState(false)
   const [showTicker,  setShowTicker]  = useState(true)
   const [showPayment, setShowPayment] = useState(true)
   const [itemizeFees, setItemizeFees] = useState(false)
@@ -109,10 +112,13 @@ export default function CemeteryCompare({ park, contactId, onClose }) {
     [loaded, productMeta, itemizeFees])
 
   const anyImages = useMemo(() => sectionsHaveImages(sections), [sections])
+  const topImages = useMemo(
+    () => (topImage ? leadImageByQuote(sections, loaded.map(q => q.id)) : null),
+    [topImage, sections, loaded])
 
   const htmlProps = {
     quotes: loaded, sections, showPrices,
-    showImages: showImages && anyImages, showTicker, showPayment, zh,
+    showImages: showImages && anyImages, showTicker, showPayment, topImages, zh,
     title: `${park.name} — Quote Comparison`,
   }
 
@@ -236,6 +242,7 @@ export default function CemeteryCompare({ park, contactId, onClose }) {
                 <Check checked={zh} onChange={setZh}>中文</Check>
                 <Check checked={showPrices} onChange={setShowPrices}>Show prices</Check>
                 {anyImages && <Check checked={showImages} onChange={setShowImages}>Images</Check>}
+                {anyImages && <Check checked={topImage} onChange={setTopImage}>Image on top</Check>}
                 <Check checked={showTicker} onChange={setShowTicker}>Discount &amp; tax</Check>
                 <Check checked={showPayment} onChange={setShowPayment}>Payment options</Check>
                 <Check checked={itemizeFees} onChange={setItemizeFees}>Itemize fees</Check>
@@ -257,6 +264,7 @@ export default function CemeteryCompare({ park, contactId, onClose }) {
                 sections={sections}
                 showPrices={showPrices}
                 showImages={showImages && anyImages}
+                topImages={topImages}
                 showTicker={showTicker}
                 showPayment={showPayment}
                 zh={zh}
