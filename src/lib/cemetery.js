@@ -510,6 +510,30 @@ export async function deleteQuote(id) {
   check(error, 'deleteQuote')
 }
 
+/**
+ * Store the order of a family's options: each id gets its index as sort_order.
+ *
+ * That order is what the quote list, the option chips and the comparison
+ * columns all read, so dragging in one place moves it everywhere.
+ *
+ * A database that predates the version columns has no sort_order. There the
+ * update is rejected for a missing column and the whole call reports it as
+ * unsupported, rather than renumbering some options and not others.
+ */
+export async function reorderOptions(ids = []) {
+  if (ids.length < 2) return
+
+  const results = await Promise.all(ids.map((id, i) =>
+    cem().from('quotes').update({ sort_order: i }).eq('id', id)))
+
+  const failed = results.find(r => r.error)
+  if (!failed) return
+  if (isMissingColumn(failed.error)) {
+    throw new Error('This database has no sort_order column, so the order cannot be saved.')
+  }
+  check(failed.error, 'reorderOptions')
+}
+
 /** Duplicate a quote (used for "save as template" and for comparison versions). */
 export async function duplicateQuote(id, overrides = {}, userId) {
   const q = await fetchQuote(id)

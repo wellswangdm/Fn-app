@@ -78,7 +78,13 @@ export default function CemeteryCompare({ park, contactId, onClose }) {
     setBusy(true)
     ;(async () => {
       try {
-        const full = await Promise.all(selected.map(id => fetchQuote(id)))
+        // Columns follow the family's saved order — the one the advisor set by
+        // dragging in the list — not the order the chips happened to be
+        // clicked in. `selected` stays in click order because the eviction
+        // rule on a narrow screen drops whichever was chosen longest ago.
+        const inOrder = available.filter(a => selected.includes(a.id)).map(a => a.id)
+        const ids     = inOrder.length === selected.length ? inOrder : selected
+        const full = await Promise.all(ids.map(id => fetchQuote(id)))
         if (!alive) return
         const prepared = full.map((f, i) => {
           const { items, ...rest } = f
@@ -105,7 +111,7 @@ export default function CemeteryCompare({ park, contactId, onClose }) {
       finally { if (alive) setBusy(false) }
     })()
     return () => { alive = false }
-  }, [selected, park.name])
+  }, [selected, available, park.name])
 
   const sections = useMemo(
     () => buildComparisonSections(loaded, productMeta, { itemizeFees }),

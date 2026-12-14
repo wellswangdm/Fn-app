@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   fetchQuoteFamilies, fetchQuotes, fetchPropertyNames,
-  deleteQuote, newQuoteFromTemplate,
+  deleteQuote, newQuoteFromTemplate, reorderOptions,
 } from '../lib/cemetery.js'
 import { optionName } from '../lib/cemeteryOptionLabel.js'
+import { moveItem, orderChanged } from '../lib/reorder.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Saved quotes.
@@ -69,6 +70,71 @@ export default function CemeteryQuoteList({ park, advisor, onOpen, onNew, onComp
 
   const nameOf = (o, i) =>
     optionName({ versionLabel: o.version_label, propertyName: propertyOf[o.id], index: i })
+
+  // ── Dragging an option into a different position ──────────────────────────
+  //
+  // Pointer events, not HTML5 drag-and-drop: this list is used on a tablet,
+  // and HTML5 dragging does not exist on a touch screen. Pointer events are
+  // one code path for mouse, pen and finger.
+  //
+  // The drag starts from a grip, never from the row, so a tap still opens the
+  // quote. While dragging, the rows reorder under the finger and the target is
+  // recomputed from where the rows are NOW — with uniform row heights that is
+  // simply "has the pointer crossed into another row", and it settles rather
+  // than oscillating because the dragged row is the one under the pointer.
+  const [drag, setDrag] = useState(null)   // { key, id, ids, before }
+  const rowEls = useRef(new Map())
+
+  function optionsOf(g) {
+    if (!drag || drag.key !== g.key) return g.options
+    const byId = new Map(g.options.map(o => [o.id, o]))
+    return drag.ids.map(id => byId.get(id)).filter(Boolean)
+  }
+
+  function startDrag(e, g, id) {
+    if (g.options.length < 2) return
+    e.preventDefault()
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    const ids = g.options.map(o => o.id)
+    setDrag({ key: g.key, id, ids, before: ids })
+  }
+
+  function onDragMove(e) {
+    if (!drag) return
+    const from = drag.ids.indexOf(drag.id)
+    let to = from
+    drag.ids.forEach((id, i) => {
+      const el = rowEls.current.get(id)
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      if (e.clientY >= r.top && e.clientY <= r.bottom) to = i
+    })
+    if (to !== from) setDrag(d => ({ ...d, ids: moveItem(d.ids, from, to) }))
+  }
+
+  async function endDrag() {
+    if (!drag) return
+    const { key, ids, before } = drag
+    setDrag(null)
+    if (!orderChanged(before, ids)) return
+
+    // Show the new order at once; put the old one back if the save fails,
+    // rather than leaving the list claiming something the database denies.
+    setFamilies(fs => fs.map(g => g.key !== key ? g : {
+      ...g,
+      options: ids.map(id => g.options.find(o => o.id === id)).filter(Boolean),
+    }))
+    setError('')
+    try {
+      await reorderOptions(ids)
+    } catch (err) {
+      setError(err.message || String(err))
+      setFamilies(fs => fs.map(g => g.key !== key ? g : {
+        ...g,
+        options: before.map(id => g.options.find(o => o.id === id)).filter(Boolean),
+      }))
+    }
+  }
 
   async function remove(id, label) {
     if (!window.confirm(`Delete “${label}”? This cannot be undone.`)) return
@@ -181,12 +247,23 @@ export default function CemeteryQuoteList({ park, advisor, onOpen, onNew, onComp
                 )}
               </header>
 
-              <div className="divide-y divide-stone-100">
-                {g.options.map((o, i) => (
+              <div className="divide-y divide-stone-100"
+                   onPointerMove={onDragMove}
+                   onPointerUp={endDrag}
+                   onPointerCancel={endDrag}>
+                {optionsOf(g).map((o, i) => (
                   <Row key={o.id}
+                       innerRef={el => {
+                         if (el) rowEls.current.set(o.id, el)
+                         else rowEls.current.delete(o.id)
+                       }}
                        title={nameOf(o, i)}
                        amount={fmt(o.grand_total)}
                        indent
+                       dragging={drag?.id === o.id}
+                       onGripDown={g.options.length > 1
+                         ? e => startDrag(e, g, o.id)
+                         : null}
                        onClick={() => onOpen(o.id)}
                        onDelete={() => remove(o.id, nameOf(o, i))} />
                 ))}
@@ -204,9 +281,33 @@ export default function CemeteryQuoteList({ park, advisor, onOpen, onNew, onComp
  * line up down the page, and delete only appears under the pointer — it should
  * not be the most eye-catching thing on a list of someone's quotes.
  */
-function Row({ title, amount, onClick, onDelete, indent, disabled }) {
+function Row({ title, amount, onClick, onDelete, indent, disabled,
+               innerRef, onGripDown, dragging }) {
   return (
-    <div className="group relative flex items-center hover:bg-stone-50/80 transition-colors">
+    <div ref={innerRef}
+         className={`group relative flex items-center transition-colors ${
+           dragging ? 'bg-stone-100 shadow-sm' : 'hover:bg-stone-50/80'}`}>
+
+      {/* The grip. Hover-revealed on a pointer device and always there on a
+          touch screen, like the delete button — a control you cannot see is
+          not a control. touch-action:none so dragging it moves the row
+          instead of scrolling the page. */}
+      {onGripDown && (
+        <span onPointerDown={onGripDown}
+              role="button" tabIndex={-1} aria-label={`Reorder ${title}`}
+              title="Drag to reorder"
+              style={{ touchAction: 'none' }}
+              className="absolute left-1.5 p-1 rounded text-stone-300 cursor-grab active:cursor-grabbing
+                         opacity-0 group-hover:opacity-100 focus:opacity-100
+                         [@media(hover:none)]:opacity-100 hover:text-stone-500 transition-opacity">
+          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" />
+            <circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" />
+            <circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" />
+          </svg>
+        </span>
+      )}
+
       <button onClick={onClick} disabled={disabled}
               className={`flex-1 min-w-0 flex items-center gap-4 py-2.5 pr-14 text-left
                           disabled:opacity-50 ${indent ? 'pl-7' : 'pl-5'}`}>

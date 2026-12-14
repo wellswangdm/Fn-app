@@ -12,6 +12,7 @@ an environment variable, so the real pages run against controlled data:
 |---|---|---|
 | (none) | `/portal.html` | the unexposed-schema setup card |
 | `HARNESS_ROWS=1` | `/list.html` | saved quotes grouped into families |
+| `HARNESS_ROWS=1` | `/cmporder.html` | dragging an option, and the comparison following |
 | `HARNESS_OLDDB=1` | `/list.html` | a database missing the version columns |
 | `HARNESS_EDITOR=1` | `/qeditor.html` | option switcher, Add option, Template |
 | `HARNESS_FUNERAL=1` | `/funeral.html` | the funeral comparison + summary |

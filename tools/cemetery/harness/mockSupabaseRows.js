@@ -45,9 +45,15 @@ const QUOTES = [
     created_at:'2026-07-20T00:00:00Z', updated_at:'2026-07-21T00:00:00Z' },
 ]
 
-// Only q3 needs one: it is the option with no typed label.
+// q3 needs one because it is the option with no typed label. The rest carry a
+// single property line so a comparison has a column to draw.
 const ITEMS = [
   { quote_id:'q3', section:'Property', name:'Sunset Garden Niche (Single)', parent_item_id:null },
+  ...['q1','q2','q4','q5','q6','q7','q8','q9','q10'].map(qid => ({
+    quote_id: qid, id: `${qid}-l1`, section: 'Property',
+    name: `Property for ${qid}`, parent_item_id: null,
+    unit_price: 1000, quantity: 1, line_total: 1000, sort_order: 0,
+  })),
 ]
 
 const TEMPLATES = [
@@ -59,17 +65,38 @@ const TEMPLATES = [
 
 const make = (table) => {
   let data = table === 'quote_items' ? ITEMS : QUOTES
+  // Writes are applied to the in-memory rows, so dragging an option really
+  // does change sort_order here and a reload shows the new order.
+  let patch = null
   const chain = {
-    select: () => chain, order: () => chain,
+    select: () => chain,
+    // Really sorts: reordering options is only visible if sort_order is obeyed.
+    order: (col, opts) => {
+      const dir = opts && opts.ascending === false ? -1 : 1
+      data = [...data].sort((a, b) => {
+        const x = a[col], y = b[col]
+        return (x == null ? 0 : x) < (y == null ? 0 : y) ? -dir
+             : (x == null ? 0 : x) > (y == null ? 0 : y) ?  dir : 0
+      })
+      return chain
+    },
     in: (col, vals) => {
       if (col === 'quote_id') data = ITEMS.filter(i => vals.includes(i.quote_id))
       return chain
     },
-    insert: () => chain, update: () => chain, delete: () => chain,
+    insert: () => chain, delete: () => chain,
+    update: p => { patch = p; return chain },
     is: () => chain,
     eq: (col, val) => {
+      if (col === 'id' && patch) {
+        const row = QUOTES.find(q => q.id === val)
+        if (row) Object.assign(row, patch)
+        patch = null
+      }
       if (col === 'is_template') data = val ? TEMPLATES : QUOTES
       if (col === 'contact_id')  data = QUOTES.filter(q => q.contact_id === val)
+      if (col === 'id')          data = QUOTES.filter(q => q.id === val)
+      if (col === 'quote_id')    data = ITEMS.filter(i => i.quote_id === val)
       return chain
     },
     single: () => Promise.resolve({ data: data[0] ?? null, error: null }),
