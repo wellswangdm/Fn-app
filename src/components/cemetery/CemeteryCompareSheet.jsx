@@ -24,6 +24,7 @@ export default function CemeteryCompareSheet({
   quotes = [], sections = [],
   showPrices = true, showImages = true, showTicker = true, showPayment = true,
   showAttached = false,
+  letterhead = null,
   zh = false,
 }) {
   if (quotes.length === 0) return null
@@ -60,6 +61,42 @@ export default function CemeteryCompareSheet({
     <div className={cols > 2 ? 'overflow-x-auto' : ''}>
       <div style={cols > 2 ? { minWidth: cols * 210 } : undefined}>
 
+        {/* Letterhead — the same one a single quote carries: the park on the
+            left, the advisor on the right. One for the whole sheet, not one
+            per column: every option in a family is from the same park and the
+            same advisor, so repeating it would be noise.
+
+            The client's name, phone and email are left out here exactly as
+            they are left out of a single quote. */}
+        {letterhead && (
+          <header className="flex flex-wrap justify-between items-start gap-x-6 gap-y-2
+                             px-2 sm:px-6 pt-5 sm:pt-7 pb-4 border-b border-stone-300"
+                  style={frame}>
+            <div className="min-w-0">
+              <p className="text-base sm:text-lg font-bold tracking-tight text-stone-900 leading-snug">
+                {letterhead.parkName}
+              </p>
+              {letterhead.parkAddress && (
+                <p className="text-[11px] text-stone-500 mt-0.5 leading-snug">{letterhead.parkAddress}</p>
+              )}
+              {letterhead.parkPhone && (
+                <p className="text-[11px] text-stone-500 leading-snug">{letterhead.parkPhone}</p>
+              )}
+            </div>
+            <div className="text-right min-w-0 ml-auto">
+              {letterhead.advisorName && (
+                <p className="text-sm font-semibold text-stone-800 leading-snug">{letterhead.advisorName}</p>
+              )}
+              {letterhead.advisorPhone && (
+                <p className="text-[11px] text-stone-500 leading-snug">{letterhead.advisorPhone}</p>
+              )}
+              {letterhead.advisorEmail && (
+                <p className="text-[11px] text-stone-500 leading-snug break-all">{letterhead.advisorEmail}</p>
+              )}
+            </div>
+          </header>
+        )}
+
         {/* Column headers */}
         <div className="grid" style={{ ...gridStyle, ...frame }}>
           {quotes.map((q, i) => {
@@ -81,7 +118,11 @@ export default function CemeteryCompareSheet({
                 <p className="text-base sm:text-lg font-bold text-stone-900 leading-snug">
                   {q.label || `Option ${i + 1}`}
                 </p>
-                {q.parkName && <p className="text-[11px] sm:text-sm text-stone-400 mt-1 sm:mt-1.5 leading-snug">{q.parkName}</p>}
+                {/* The park is in the letterhead when there is one; printing
+                    it again under every option says it four times. */}
+                {q.parkName && !letterhead && (
+                  <p className="text-[11px] sm:text-sm text-stone-400 mt-1 sm:mt-1.5 leading-snug">{q.parkName}</p>
+                )}
                 {/* The total is the figure that matters, not a billboard. */}
                 <p className="font-bold text-stone-900 mt-3 tracking-tight"
                    style={{ fontSize: fitType({ cols, max: 24 }) }}>

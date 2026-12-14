@@ -39,7 +39,36 @@ function pct(rate, fallback) {
   return `${((Number.isFinite(n) && n > 0 ? n : fallback) * 100).toFixed(0)}%`
 }
 
-function headerCells({ quotes, showTicker, showAttached, zh, cellPadding = 'clamp(10px,2.2vw,24px) clamp(8px,2vw,24px) clamp(14px,2.4vw,28px)' }) {
+/**
+ * The letterhead a single quote carries — park on the left, advisor on the
+ * right — above the whole comparison rather than above each column: every
+ * option in a family is from the same park and the same advisor.
+ *
+ * The client's name, phone and email are left out, exactly as they are left
+ * out of a single quote.
+ */
+function letterheadHTML(letterhead, { padding = '20px 16px 16px' } = {}) {
+  if (!letterhead) return ''
+  const l    = letterhead
+  const line = (t, size = 11, color = GREY) =>
+    t ? `<p style="margin:2px 0 0;font-size:${size}px;color:${color};line-height:1.35">${esc(t)}</p>` : ''
+
+  return `
+  <header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;
+                 column-gap:24px;row-gap:8px;padding:${padding};border-bottom:1px solid ${FAINT};
+                 font-family:${FONT}">
+    <div style="min-width:0">
+      <p style="margin:0;font-size:17px;font-weight:700;color:${INK};letter-spacing:-.01em">${esc(l.parkName)}</p>
+      ${line(l.parkAddress)}${line(l.parkPhone)}
+    </div>
+    <div style="min-width:0;margin-left:auto;text-align:right">
+      ${l.advisorName ? `<p style="margin:0;font-size:13px;font-weight:600;color:${INK}">${esc(l.advisorName)}</p>` : ''}
+      ${line(l.advisorPhone)}${line(l.advisorEmail)}
+    </div>
+  </header>`
+}
+
+function headerCells({ quotes, showTicker, showAttached, letterhead, zh, cellPadding = 'clamp(10px,2.2vw,24px) clamp(8px,2vw,24px) clamp(14px,2.4vw,28px)' }) {
   // The photograph attached to the quote. Kept in every column once any column
   // has one, so the option names line up across the sheet. The slot's height
   // comes from the column's own width, so it is right on a phone, on paper and
@@ -62,7 +91,7 @@ function headerCells({ quotes, showTicker, showAttached, zh, cellPadding = 'clam
       <p style="margin:0;font-size:17px;font-weight:700;color:${INK};font-family:${FONT}">
         ${esc(q.label || `Option ${i + 1}`)}
       </p>
-      ${q.parkName ? `<p style="margin:6px 0 0;font-size:13px;color:${GREY}">${esc(q.parkName)}</p>` : ''}
+      ${q.parkName && !letterhead ? `<p style="margin:6px 0 0;font-size:13px;color:${GREY}">${esc(q.parkName)}</p>` : ''}
       <p style="margin:12px 0 0;font-size:${fitType({ cols: quotes.length, max: 22 })};font-weight:700;color:${INK};letter-spacing:-.02em">${fmt(q.totals.grandTotal)}</p>
       ${showTicker && parts.length ? `<p style="margin:6px 0 0;font-size:12px;color:${LIGHT}">${esc(parts.join(' · '))}</p>` : ''}
     </div>`
@@ -184,6 +213,7 @@ export function buildCemeteryPrintHTML(props) {
   const gridCols = `repeat(${props.quotes.length},minmax(0,1fr))`
   return `
     <div style="font-family:${FONT};width:100%;max-width:960px;margin:0 auto;color:${INK}">
+      ${letterheadHTML(props.letterhead, { padding: '0 0 14px' })}
       <div style="display:grid;grid-template-columns:${gridCols};">
         ${headerCells({ ...props, gridCols })}
       </div>
@@ -265,6 +295,7 @@ export function buildCemeteryWebHTML(props) {
 <body>
   <div class="card">
     <div class="scroll"><div class="inner">
+      ${letterheadHTML(props.letterhead)}
       <div class="sticky"><div class="hgrid">${headerCells({ ...props, gridCols, cellPadding: '20px 16px 20px' })}</div></div>
       ${body({ ...props, gridCols, screen: true })}
     </div></div>

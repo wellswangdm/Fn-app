@@ -35,6 +35,9 @@ export default function CemeteryCompare({ park, contactId, onClose }) {
   // Off by default: the attached photograph is a presentation choice for a
   // family sitting in front of the screen, not something every print needs.
   const [showAttached, setShowAttached] = useState(false)
+  // On by default: a single quote always carries its letterhead, and a
+  // comparison is handed to a family the same way a quote is.
+  const [showLetterhead, setShowLetterhead] = useState(true)
   const [showTicker,  setShowTicker]  = useState(true)
   const [showPayment, setShowPayment] = useState(true)
   const [itemizeFees, setItemizeFees] = useState(false)
@@ -122,10 +125,26 @@ export default function CemeteryCompare({ park, contactId, onClose }) {
   // photograph attached — a control that can do nothing is worse than none.
   const anyAttached = useMemo(() => quotesHaveAttachedPhotos(loaded), [loaded])
 
+  // One letterhead for the whole sheet: every option in a family is from the
+  // same park, and the advisor is read from whichever option carries one —
+  // an option saved before the advisor filled in their details has blanks.
+  const letterhead = useMemo(() => {
+    if (!showLetterhead) return null
+    const a = loaded.find(q => q.advisorName || q.advisorPhone || q.advisorEmail) || {}
+    return {
+      parkName:     park.name,
+      parkAddress:  park.address || '',
+      parkPhone:    park.phone   || '',
+      advisorName:  a.advisorName  || '',
+      advisorPhone: a.advisorPhone || '',
+      advisorEmail: a.advisorEmail || '',
+    }
+  }, [showLetterhead, loaded, park])
+
   const htmlProps = {
     quotes: loaded, sections, showPrices,
     showImages: showImages && anyImages, showTicker, showPayment,
-    showAttached: showAttached && anyAttached, zh,
+    showAttached: showAttached && anyAttached, letterhead, zh,
     title: `${park.name} — Quote Comparison`,
   }
 
@@ -247,6 +266,7 @@ export default function CemeteryCompare({ park, contactId, onClose }) {
 
               <div className="w-full sm:w-auto sm:ml-auto flex flex-wrap items-center gap-x-4 gap-y-1.5">
                 <Check checked={zh} onChange={setZh}>中文</Check>
+                <Check checked={showLetterhead} onChange={setShowLetterhead}>Letterhead</Check>
                 <Check checked={showPrices} onChange={setShowPrices}>Show prices</Check>
                 {anyImages && <Check checked={showImages} onChange={setShowImages}>Images</Check>}
                 {anyAttached && <Check checked={showAttached} onChange={setShowAttached}>Attached photo</Check>}
@@ -272,6 +292,7 @@ export default function CemeteryCompare({ park, contactId, onClose }) {
                 showPrices={showPrices}
                 showImages={showImages && anyImages}
                 showAttached={showAttached && anyAttached}
+                letterhead={letterhead}
                 showTicker={showTicker}
                 showPayment={showPayment}
                 zh={zh}

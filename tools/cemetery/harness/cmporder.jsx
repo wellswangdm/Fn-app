@@ -7,7 +7,8 @@ import CemeteryQuoteList from '../../../src/pages/CemeteryQuoteList.jsx'
 import CemeteryCompare from '../../../src/components/cemetery/CemeteryCompare.jsx'
 import '../../../src/index.css'
 
-const park = { id: '6800', name: 'Victory Memorial Park' }
+const park = { id: '6800', name: 'Victory Memorial Park',
+               address: '14831 28 Ave, Surrey, BC V4P 1P3', phone: '604-536-3505' }
 
 function App() {
   const [cid, setCid] = useState(null)

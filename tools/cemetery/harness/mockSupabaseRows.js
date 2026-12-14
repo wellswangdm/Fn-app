@@ -63,6 +63,13 @@ const TEMPLATES = [
     created_at:'2026-02-04T00:00:00Z', updated_at:'2026-02-04T00:00:00Z' },
 ]
 
+// Every quote carries the same advisor, as they would in one family.
+for (const q of QUOTES) {
+  q.advisor_name  = 'Wells Wang'
+  q.advisor_phone = '778-866-8863'
+  q.advisor_email = 'wells@example.com'
+}
+
 const make = (table) => {
   let data = table === 'quote_items' ? ITEMS : QUOTES
   // Writes are applied to the in-memory rows, so dragging an option really
