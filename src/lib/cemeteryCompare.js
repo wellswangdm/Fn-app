@@ -87,31 +87,11 @@ export function sectionsHaveImages(sections = []) {
 }
 
 /**
- * One picture per option, for the top of its column.
- *
- * The first entry that has an image, reading sections in their own order and
- * entries in theirs — so it is the property's picture when there is one, and
- * otherwise the first piece of merchandise. That is the same thing the advisor
- * sees first when scrolling the column, which is the point: the picture at the
- * top is a bigger version of what the column is about, never a different item.
- *
- * Returns { [quoteId]: { imageUrl, name } } and omits options with no picture,
- * so a caller can tell "no picture" from "an empty one".
- *
- * @param sections from buildComparisonSections
- * @param quoteIds the options being shown, so a deselected one is not included
+ * True when any of these options carries a photograph attached to the quote
+ * itself — the one the advisor adds with "Attach image" in the builder, which
+ * already shows on the review sheet. It is a property of the quote, not of any
+ * catalogue product, so it does not come from the sections above.
  */
-export function leadImageByQuote(sections = [], quoteIds = null) {
-  const out = {}
-  const wanted = quoteIds ? new Set(quoteIds) : null
-
-  for (const section of sections) {
-    for (const [quoteId, entries] of Object.entries(section.byQuote)) {
-      if (out[quoteId]) continue                       // an earlier section won
-      if (wanted && !wanted.has(quoteId)) continue
-      const hit = (entries || []).find(e => e.imageUrl)
-      if (hit) out[quoteId] = { imageUrl: hit.imageUrl, name: hit.name }
-    }
-  }
-  return out
+export function quotesHaveAttachedPhotos(quotes = []) {
+  return quotes.some(q => !!q.imageUrl)
 }

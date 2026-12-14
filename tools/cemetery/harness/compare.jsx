@@ -3,7 +3,7 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import CemeteryCompareSheet from '../../../src/components/cemetery/CemeteryCompareSheet.jsx'
-import { buildComparisonSections, leadImageByQuote } from '../../../src/lib/cemeteryCompare.js'
+import { buildComparisonSections } from '../../../src/lib/cemeteryCompare.js'
 import {
   calcCemeteryTotals, linesForProperty, linesForProduct, linesForService,
   processingFeeLine, paymentPlanSummary, defaultDeposit,
@@ -15,8 +15,7 @@ const qs = new URLSearchParams(location.search)
 const N       = Number(qs.get('n') || 3)
 const zh      = qs.get('zh') === '1'
 const itemize = qs.get('itemize') === '1'
-const top     = qs.get('top') === '1'      // picture above each option's name
-const pics    = qs.get('pics') === '1'     // lend real photographs to the fixture
+const top     = qs.get('top') === '1'      // the attached photograph, above each option
 
 const find = (list, pred) => list.find(pred)
 const prop  = i => fixture.properties[i]
@@ -52,30 +51,21 @@ const quotes = RECIPES.slice(0, N).map((r, i) => {
   return { ...q, plan: paymentPlanSummary({ ...q, grandTotal: totals.grandTotal }) }
 })
 
-// Product presentation extras, as fetchProductMeta() returns them.
-//
-// The 6800 fixture has no product photographs at all, so with ?pics=1 the
-// harness lends a few real files from public/urns/ to two marker categories.
-// Markers only, deliberately: the third option then has no picture, which is
-// the case that proves the top slot is reserved in every column and the
-// option names still line up.
-const PICS = [
-  '/urns/aria-birds-single.jpg',
-  '/urns/roses-vase-single.jpg',
-  '/urns/the-vine-double.jpg',
-  '/urns/silver-vase-single.jpg',
-]
-const PIC_CATS = new Set(['marker_flat', 'marker_upright'])
-
+// Product presentation extras, as fetchProductMeta() returns them
 const productMeta = {}
-let picN = 0
 for (const p of fixture.products) {
-  const lent = pics && PIC_CATS.has(p.categoryId) ? PICS[picN++ % PICS.length] : null
-  productMeta[p.id] = { imageUrl: p.image_url || lent, description: null }
+  productMeta[p.id] = { imageUrl: p.image_url || null, description: null }
 }
 
 const sections = buildComparisonSections(quotes, productMeta, { itemizeFees: itemize })
-const topImages = top ? leadImageByQuote(sections, quotes.map(q => q.id)) : null
+
+// What "Attach image" puts on a quote. The 6800 fixture has none, so with
+// ?top=1 the harness lends real files to the first two options and leaves the
+// third without — the case that proves the slot is reserved in every column.
+if (top) {
+  const LENT = ['/urns/roses-vase-single.jpg', '/urns/aria-birds-single.jpg']
+  quotes.forEach((q, i) => { if (LENT[i]) q.imageUrl = LENT[i] })
+}
 
 createRoot(document.getElementById('root')).render(
   <div className="min-h-screen bg-black/60 p-4 flex items-start justify-center">
@@ -85,7 +75,7 @@ createRoot(document.getElementById('root')).render(
         <p className="text-xs text-stone-400 mt-0.5">Each column shows everything included in that option</p>
       </div>
       <CemeteryCompareSheet quotes={quotes} sections={sections}
-        showPrices showImages={false} showTicker showPayment topImages={topImages} zh={zh} />
+        showPrices showImages={false} showTicker showPayment showAttached={top} zh={zh} />
     </div>
   </div>
 )

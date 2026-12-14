@@ -23,17 +23,18 @@ function pct(rate, fallback) {
 export default function CemeteryCompareSheet({
   quotes = [], sections = [],
   showPrices = true, showImages = true, showTicker = true, showPayment = true,
-  topImages = null,
+  showAttached = false,
   zh = false,
 }) {
   if (quotes.length === 0) return null
 
-  // The picture above each option's name. The slot is kept in every column
-  // once any column has one, so the names stay on one line across the sheet
-  // rather than stepping down wherever a picture is missing. Its height comes
-  // from the column's own width through the aspect ratio — nothing measures
-  // the screen, so it is right at every size.
-  const anyTop = topImages && quotes.some(q => topImages[q.id]?.imageUrl)
+  // The photograph attached to the quote, above that option's name. The slot
+  // is kept in every column once any column has one, so the names stay level
+  // across the sheet rather than stepping down wherever a photograph is
+  // missing. Its height comes from the column's own width through the aspect
+  // ratio — nothing measures the screen, so it is right at every size, and
+  // every column gets the same height whatever shape the photographs are.
+  const anyTop = showAttached && quotes.some(q => q.imageUrl)
 
   const cols      = quotes.length
   // Columns are always an equal share of whatever width there is. No pixel
@@ -71,9 +72,8 @@ export default function CemeteryCompareSheet({
               <div key={q.id} className={`px-2 sm:px-6 pt-5 sm:pt-7 pb-5 sm:pb-6 text-center ${cell(i)}`}>
                 {anyTop && (
                   <div className="w-full aspect-[4/3] mb-3 flex items-center justify-center">
-                    {topImages[q.id]?.imageUrl && (
-                      <img src={topImages[q.id].imageUrl}
-                           alt={topImages[q.id].name || q.label || ''}
+                    {q.imageUrl && (
+                      <img src={q.imageUrl} alt=""
                            className="max-h-full max-w-full object-contain rounded-xl bg-stone-50" />
                     )}
                   </div>

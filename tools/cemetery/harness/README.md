@@ -19,7 +19,7 @@ an environment variable, so the real pages run against controlled data:
 | `HARNESS_URNS=1` | `/urns.html` | the Ocean View niche urn catalogue, both audiences |
 | `HARNESS_URNS=1` | `/urns.html?standalone=1` | the same catalogue as `/urns` serves it |
 | (none) | `/`, `/compare.html` | quote building and the comparison sheet |
-| (none) | `/compare.html?top=1&pics=1` | the picture above each option's name |
+| (none) | `/compare.html?top=1` | the attached photograph above each option |
 
 `fixture.json` is real seeded data, exported from the 6800 seed.
 `urnRows.js` is generated from `supabase/migration_cemetery_niche_urns.sql`,

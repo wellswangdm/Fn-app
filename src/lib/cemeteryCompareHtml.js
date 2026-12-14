@@ -39,11 +39,12 @@ function pct(rate, fallback) {
   return `${((Number.isFinite(n) && n > 0 ? n : fallback) * 100).toFixed(0)}%`
 }
 
-function headerCells({ quotes, showTicker, topImages, zh, cellPadding = 'clamp(10px,2.2vw,24px) clamp(8px,2vw,24px) clamp(14px,2.4vw,28px)' }) {
-  // Kept in every column once any column has one, so the option names line up
-  // across the sheet. The slot's height comes from the column's own width, so
-  // it is right on a phone, on paper and on a desktop without being told.
-  const anyTop = topImages && quotes.some(q => topImages[q.id]?.imageUrl)
+function headerCells({ quotes, showTicker, showAttached, zh, cellPadding = 'clamp(10px,2.2vw,24px) clamp(8px,2vw,24px) clamp(14px,2.4vw,28px)' }) {
+  // The photograph attached to the quote. Kept in every column once any column
+  // has one, so the option names line up across the sheet. The slot's height
+  // comes from the column's own width, so it is right on a phone, on paper and
+  // on a desktop without being told, whatever shape the photographs are.
+  const anyTop = showAttached && quotes.some(q => q.imageUrl)
 
   return quotes.map((q, i) => {
     const parts = [
@@ -51,12 +52,11 @@ function headerCells({ quotes, showTicker, topImages, zh, cellPadding = 'clamp(1
       q.totals.percentSavings > 0 && `${fmt(q.totals.percentSavings)} off`,
       q.totals.taxTotal       > 0 && `${fmt(q.totals.taxTotal)} tax incl.`,
     ].filter(Boolean)
-    const top = anyTop ? topImages[q.id] : null
     return `
     <div style="text-align:center;padding:${cellPadding};">
       ${anyTop ? `<div style="width:100%;aspect-ratio:4/3;margin-bottom:12px;display:flex;align-items:center;justify-content:center">${
-        top?.imageUrl
-          ? `<img src="${esc(top.imageUrl)}" alt="${esc(top.name || q.label || '')}" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;background:#f5f5f7">`
+        q.imageUrl
+          ? `<img src="${esc(q.imageUrl)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;background:#f5f5f7">`
           : ''
       }</div>` : ''}
       <p style="margin:0;font-size:17px;font-weight:700;color:${INK};font-family:${FONT}">
