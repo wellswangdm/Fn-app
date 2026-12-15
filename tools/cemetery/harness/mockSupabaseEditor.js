@@ -53,6 +53,7 @@ const make = (table) => {
     select: () => chain, in: () => chain, order: () => chain,
     insert: () => chain, update: () => chain, delete: () => chain,
     eq: (c, v) => { f[c] = v; return chain },
+    is: () => chain,   // fetchQuotes filters templates with .is('contact_id', null)
     single: () => Promise.resolve({ data: rows()[0] ?? null, error: null }),
     then: (res, rej) => Promise.resolve({ data: rows(), error: null }).then(res, rej),
   }

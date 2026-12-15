@@ -11,7 +11,7 @@ import { optionName, propertyNameOf } from '../lib/cemeteryOptionLabel.js'
 import {
   calcCemeteryTotals, linesForProperty, linesForProduct, linesForService,
   customLine, processingFeeLine, removeLine, setQuantity,
-  defaultDeposit, monthlyPayment, paymentPlanSummary,
+  defaultDeposit, monthlyPayment, paymentPlanSummary, planDefaultsOnEnable,
 } from '../lib/cemeteryTotals.js'
 
 const MS = 'Merchandise and Services'
@@ -171,6 +171,23 @@ export default function CemeteryQuoteEditor({ park, advisor, quoteId, onBack, on
 
   // Deposit follows the total until the advisor edits it, matching the old app.
   const deposit = depositManual ? q.depositAmount : defaultDeposit(totals.grandTotal)
+
+  /**
+   * Switching the plan on fills in the two figures a plan needs, so it is
+   * usable the moment it appears rather than offering $0 down at 0%.
+   *
+   * Only figures that are not already set: an existing quote reopens with its
+   * own deposit and rate, and switching the plan off and on again gets them
+   * back rather than being overwritten with the defaults. Clearing
+   * depositManual lets the deposit go on following the total while lines are
+   * still being added, which is the behaviour a new quote already had.
+   */
+  function togglePaymentPlan(on) {
+    if (!on) { setQ(p => ({ ...p, isMonthlyPaymentEnabled: false })); return }
+    const d = planDefaultsOnEnable(q)
+    if (d.depositFollowsTotal) setDepositManual(false)
+    setQ(p => ({ ...p, isMonthlyPaymentEnabled: true, interestRate: d.interestRate }))
+  }
   const monthly = monthlyPayment({
     grandTotal:    totals.grandTotal,
     depositAmount: deposit,
@@ -619,7 +636,7 @@ export default function CemeteryQuoteEditor({ park, advisor, quoteId, onBack, on
             <div className="card p-4 space-y-3">
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={q.isMonthlyPaymentEnabled}
-                       onChange={e => setQ(p => ({ ...p, isMonthlyPaymentEnabled: e.target.checked }))}
+                       onChange={e => togglePaymentPlan(e.target.checked)}
                        className="w-4 h-4 rounded text-primary-600" />
                 <span className="text-sm font-semibold text-stone-700">
                   {showChinese ? '分期付款計劃' : 'Monthly payment plan'}

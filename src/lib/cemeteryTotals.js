@@ -162,6 +162,37 @@ export function defaultDeposit(grandTotal) {
 }
 
 /**
+ * The annual rate a plan starts on, as a percentage.
+ *
+ * Applied when the advisor switches the plan on, not baked into every quote:
+ * a quote paid in full has no rate, and storing one would show 1.9% on
+ * sheets that have no instalments.
+ */
+export const DEFAULT_INTEREST_RATE = 1.9
+
+/**
+ * What switching a payment plan ON should fill in.
+ *
+ * A plan that appears offering $0 down at 0% is not a plan, so both figures
+ * get a value. Only the ones that have none: an existing quote reopens with
+ * its own deposit and rate, and switching the plan off and on again must give
+ * them back rather than overwrite them with the defaults.
+ *
+ * `depositFollowsTotal` says the deposit should go on tracking 10% of the
+ * total while lines are still being added, rather than freezing at today's
+ * figure.
+ *
+ * @param quote { depositAmount, interestRate }
+ */
+export function planDefaultsOnEnable(quote = {}) {
+  const rate = Number(quote.interestRate)
+  return {
+    interestRate:        rate > 0 ? rate : DEFAULT_INTEREST_RATE,
+    depositFollowsTotal: !(Number(quote.depositAmount) > 0),
+  }
+}
+
+/**
  * Amortised monthly payment on the balance after the deposit.
  * A zero rate divides evenly; otherwise standard annuity.
  */
